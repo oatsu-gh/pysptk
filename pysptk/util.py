@@ -27,9 +27,8 @@ Mel-cepstrum analysis
 # stackoverflow thread, using decorator package.
 # https://stackoverflow.com/questions/12558505/preserve-argspec-when-decorating
 from inspect import getfullargspec
-
+from importlib import resources
 import numpy as np
-import pkg_resources
 from decorator import decorator
 
 # 16kHz, 16bit example audio from cmu_us_awb_arctic
@@ -78,11 +77,9 @@ def automatic_type_conversion(func, *args, **kwargs):
     # Since C functions can only accept double
     if dtypein != np.float64:
         if has_positional_arg:
-            args = tuple(
-                map(
-                    lambda v: input_arg.astype(np.float64) if v[0] == 0 else v[1],
-                    enumerate(args),
-                )
+            args = (
+                input_arg.astype(np.float64) if i == 0 else v
+                for i, v in enumerate(args)
             )
         else:
             kwargs[first_arg_name] = input_arg.astype(np.float64)
@@ -98,11 +95,9 @@ def automatic_type_conversion_float32(func, *args, **kwargs):
 
     if dtypein != np.float32:
         if has_positional_arg:
-            args = tuple(
-                map(
-                    lambda v: input_arg.astype(np.float32) if v[0] == 0 else v[1],
-                    enumerate(args),
-                )
+            args = (
+                input_arg.astype(np.float32) if v[0] == 0 else v[1]
+                for v in enumerate(args)
             )
         else:
             kwargs[first_arg_name] = input_arg.astype(np.float32)
@@ -148,8 +143,8 @@ def example_audio_file():
     >>> plt.legend()
 
     """
-
-    return pkg_resources.resource_filename(__name__, EXAMPLE_AUDIO)
+    label_path = resources.files("pysptk.util") / EXAMPLE_AUDIO
+    return label_path
 
 
 def mcepalpha(fs, start=0.0, stop=1.0, step=0.001, num_points=1000):
